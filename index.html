@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChuteVélo</title>
+<style>
+:root{--bg:#e8ecef;--card:#fff;--ink:#14202b;--mu:#5e6b76;--or:#ff6a13;--ok:#1f9d63;--ko:#d7263d;--ln:#d3dae0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,sans-serif;padding-bottom:76px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--ink);color:#fff}
+h1{font-size:21px;margin:0;font-weight:800;letter-spacing:-.3px}
+h2{font-size:17px;margin:0 0 8px}
+.st{font-size:14px;display:flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:50%;background:#7b8791}.dot.on{background:#3ddc84}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:14px;margin:12px}
+button{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:12px 16px}
+button.or{background:var(--or)}button.ko{background:var(--ko)}button.gh{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:2px solid var(--ink)}
+nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:14px 2px;font-size:14px}
+nav button.on{color:var(--ink);box-shadow:inset 0 4px 0 var(--or)}
+.tab{display:none}.tab.on{display:block}
+.big{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.big small{font-size:22px;color:var(--mu);font-weight:600}
+canvas{width:100%;height:150px;display:block;margin-top:10px;background:#f3f6f8;border-radius:6px}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--or)}
+input[type=text],input[type=tel],input[type=number],textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--ln);border-radius:6px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
+.sw input{width:24px;height:24px;accent-color:var(--or)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stats div{border:1px solid var(--ln);border-radius:6px;padding:10px}.stats b{font-size:26px;display:block}
+.bar{height:8px;background:var(--ln);border-radius:4px;margin-top:6px}.bar i{display:block;height:100%;background:var(--or);border-radius:4px}
+.ev{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--ln);align-items:center}
+.ev span{font-size:22px}.ev small{color:var(--mu);display:block}.ev a{margin-left:auto;color:var(--or);font-weight:600}
+.muted{color:var(--mu);font-size:14px}
+#ban{background:var(--ko);color:#fff;margin:12px;padding:14px;border-radius:8px}
+#ban button{background:#fff;color:var(--ko);margin:8px 8px 0 0}
+</style></head><body>
+<header><h1>ChuteVélo</h1><div class="st"><span class="dot" id="dot"></span><span id="stt">Déconnecté</span></div></header>
+<div id="ban" hidden><b id="bt">Chute détectée</b><div id="bs"></div><div><button id="bsend" hidden>Envoyer le SMS maintenant</button><button id="bok">Je vais bien</button></div></div>
+
+<section class="tab on" id="t0">
+  <div class="card">
+    <button class="or" id="conn" style="width:100%">Connecter le boîtier</button>
+    <p class="muted" id="warn" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card">
+    <div class="big"><span id="gv">0.00</span> <small>g</small></div>
+    <div class="muted" id="armtxt">Détection : —</div>
+    <canvas id="cv" width="640" height="150"></canvas>
+    <div class="muted">Dernières 60 secondes, ligne orange = seuil de chute</div>
+  </div>
+  <div class="card row"><button class="ko" id="bstop">Arrêter l'alarme</button><button class="gh" id="btest">Tester l'alarme</button></div>
+  <div class="card"><h2>Dernier événement</h2><div id="last" class="muted">Aucun pour l'instant.</div></div>
+</section>
+
+<section class="tab" id="t1">
+  <div class="card"><h2>Bilan des trajets</h2><div class="stats" id="stats"></div></div>
+  <div class="card"><h2>Chutes enregistrées dans le boîtier</h2>
+    <div id="falls" class="muted">Connecte le boîtier pour les lire.</div>
+    <div class="row" style="margin-top:10px"><button class="gh" id="bsync">Actualiser</button><button class="gh" id="bclr">Effacer</button></div></div>
+  <div class="card"><h2>Journal des chocs</h2><div id="log" class="muted">Aucun choc enregistré.</div>
+    <div class="row" style="margin-top:10px"><button class="gh" id="bcsv">Exporter en CSV</button><button class="gh" id="bwipe">Vider le journal</button></div></div>
+</section>
+
+<section class="tab" id="t2">
+  <div class="card"><h2>Détection</h2>
+    <label>Seuil de chute : <span id="sv">3.0</span> g</label>
+    <input type="range" id="seuil" min="1.5" max="10" step="0.1" value="3">
+    <div class="muted">Plus le seuil est bas, plus le boîtier est sensible.</div>
+    <div class="row" id="pre" style="margin-top:10px"></div>
+    <label>Durée de l'alarme : <span id="dv">15</span> s</label>
+    <input type="range" id="duree" min="3" max="60" step="1" value="15">
+    <div class="sw"><span>Détection active</span><input type="checkbox" id="arm"></div>
+    <div class="sw"><span>Confirmer la chute<br><small class="muted">Attend 1,5 s et vérifie que le vélo est couché</small></span><input type="checkbox" id="conf"></div>
+  </div>
+  <div class="card"><h2>Calibrage</h2>
+    <p class="muted">Vélo droit et immobile, appuie pour enregistrer la position de référence.</p>
+    <button class="gh" id="bcal" style="width:100%">Calibrer maintenant</button></div>
+</section>
+
+<section class="tab" id="t3">
+  <div class="card"><h2>Contact d'urgence</h2>
+    <p class="muted">Après une chute, un compte à rebours démarre. Appuyer sur le bouton du boîtier ou sur « Je vais bien » l'annule. Sinon, ton téléphone prépare un SMS avec ta position.</p>
+    <label>Numéro</label><input type="tel" id="num" placeholder="06 12 34 56 78">
+    <label>Message</label><textarea id="msg" rows="3"></textarea>
+    <label>Compte à rebours : <span id="cv2">30</span> s</label>
+    <input type="range" id="cd" min="10" max="90" step="5" value="30">
+    <button class="gh" id="bsos" style="width:100%;margin-top:14px">Tester l'envoi</button>
+    <p class="muted" id="gps">Position GPS : en attente</p>
+    <p class="muted">Garde la page ouverte au premier plan. Le SMS s'ouvre prêt à envoyer, il faut appuyer sur Envoyer.</p></div>
+</section>
+
+<nav><button class="on" data-t="0">Direct</button><button data-t="1">Historique</button><button data-t="2">Réglages</button><button data-t="3">Urgence</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const TY=['Chute','Nid de poule','Bosse ou ralentisseur','Choc latéral','Choc fort'],IC=['🚨','🕳️','⛰️','↔️','💥'];
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let dev,rx,q=Promise.resolve(),pos=null,pts=[],falls=[],cfg={s:3,d:15,a:1,m:1},sosT=null;
+let log=ld('ev',[]),sos=ld('sos',{n:'',m:"J'ai fait une chute à vélo, j'ai besoin d'aide.",t:30});
+const fd=t=>t?new Date(t*1000).toLocaleString('fr-FR'):'heure inconnue';
+
+// onglets
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$('t'+b.dataset.t).classList.add('on')});
+
+// Bluetooth
+const send=s=>{if(!rx)return;q=q.then(()=>rx.writeValue(new TextEncoder().encode(s))).catch(()=>{})};
+if(!navigator.bluetooth)$('warn').textContent="Ce navigateur ne gère pas le Bluetooth web. Utilise Chrome sur Android.";
+$('conn').onclick=async()=>{
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]},{namePrefix:'Chute'}],optionalServices:[SVC]});
+    dev.addEventListener('gattserverdisconnected',()=>{rx=null;$('dot').classList.remove('on');$('stt').textContent='Déconnecté'});
+    const sv_=await(await dev.gatt.connect()).getPrimaryService(SVC);
+    rx=await sv_.getCharacteristic(RXU);
+    const tx=await sv_.getCharacteristic(TXU);
+    await tx.startNotifications();tx.addEventListener('characteristicvaluechanged',onData);
+    $('dot').classList.add('on');$('stt').textContent='Connecté';
+    send('T:'+Math.floor(Date.now()/1000));send('C?');send('H?');
+    navigator.wakeLock?.request('screen').catch(()=>{});
+    navigator.geolocation?.watchPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude};$('gps').textContent='Position GPS : OK'},()=>{$('gps').textContent='Position GPS : refusée'},{enableHighAccuracy:true});
+  }catch(e){$('warn').textContent='Connexion impossible : '+e.message}
+};
+function onData(e){
+  const s=new TextDecoder().decode(e.target.value).trim(),i=s.indexOf(':'),k=i<0?s:s.slice(0,i),v=i<0?[]:s.slice(i+1).split(',');
+  if(k=='G')live(+v[0]);
+  else if(k=='C'){cfg={s:+v[0],d:+v[1],a:+v[2],m:+v[3]};showCfg()}
+  else if(k=='N'){falls=[];drawFalls()}
+  else if(k=='H'){falls.push({t:+v[0],g:+v[1]});drawFalls()}
+  else if(k=='E')onEvent(v);
+  else if(k=='OFF'){cancelSos();$('ban').hidden=true}
+}
+
+// direct
+function live(g){
+  pts.push(g);if(pts.length>300)pts.shift();$('gv').textContent=g.toFixed(2);
+  const c=$('cv'),x=c.getContext('2d'),W=c.width,H=c.height,mx=Math.max(cfg.s+1,...pts);
+  x.clearRect(0,0,W,H);
+  x.strokeStyle='#ff6a13';x.setLineDash([6,5]);x.beginPath();x.moveTo(0,H-cfg.s/mx*H);x.lineTo(W,H-cfg.s/mx*H);x.stroke();
+  x.setLineDash([]);x.strokeStyle='#14202b';x.lineWidth=2;x.beginPath();
+  pts.forEach((p,i)=>{const px=i/299*W,py=H-p/mx*H;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+}
+$('bstop').onclick=()=>{send('STOP');$('ban').hidden=true;cancelSos()};
+$('btest').onclick=()=>send('TEST');
+
+// événements
+function onEvent(v){
+  if(v[0]=='T'){$('last').textContent='Test de l\'alarme';return}
+  const e={t:+v[1]||Math.floor(Date.now()/1000),type:+v[0],g:+v[2],lat:pos?.lat,lon:pos?.lon};
+  log.unshift(e);log=log.slice(0,300);sv('ev',log);
+  $('last').innerHTML=IC[e.type]+' <b>'+TY[e.type]+'</b> à '+e.g.toFixed(1)+' g<br>'+fd(e.t);
+  drawLog();
+  if(e.type==0){send('H?');fall()}
+}
+function fall(){
+  $('ban').hidden=false;$('bt').textContent='Chute détectée';navigator.vibrate?.([500,200,500,200,500]);
+  if(!sos.n){$('bs').textContent="Aucun contact d'urgence enregistré.";return}
+  let r=sos.t;$('bsend').hidden=false;
+  const tick=()=>{$('bs').textContent='SMS à '+sos.n+' dans '+r+' s';if(r--<=0){clearInterval(sosT);sendSms()}};
+  clearInterval(sosT);tick();sosT=setInterval(tick,1000);
+}
+function cancelSos(){clearInterval(sosT);$('bsend').hidden=true}
+function sendSms(){
+  const b=sos.m+(pos?' Ma position : https://maps.google.com/?q='+pos.lat+','+pos.lon:'');
+  location.href='sms:'+sos.n+'?body='+encodeURIComponent(b);
+}
+$('bok').onclick=()=>{$('ban').hidden=true;cancelSos();send('STOP')};
+$('bsend').onclick=()=>{cancelSos();sendSms()};
+$('bsos').onclick=()=>{if(!sos.n)return alert("Entre d'abord un numéro.");sendSms()};
+
+// historique
+function drawFalls(){
+  $('falls').innerHTML=falls.length?falls.map(f=>'<div class="ev"><span>🚨</span><div><b>'+f.g.toFixed(1)+' g</b><small>'+fd(f.t)+'</small></div></div>').join(''):'Aucune chute enregistrée.';
+}
+function drawLog(){
+  const n=[0,0,0,0,0];log.forEach(e=>n[e.type]++);const tot=log.length||1;
+  $('stats').innerHTML=TY.map((t,i)=>'<div>'+IC[i]+' '+t+'<b>'+n[i]+'</b><div class="bar"><i style="width:'+n[i]/tot*100+'%"></i></div></div>').join('')+'<div>Total<b>'+log.length+'</b></div>';
+  $('log').innerHTML=log.length?log.slice(0,40).map(e=>'<div class="ev"><span>'+IC[e.type]+'</span><div><b>'+TY[e.type]+'</b> · '+e.g.toFixed(1)+' g<small>'+fd(e.t)+'</small></div>'+(e.lat?'<a target="_blank" href="https://www.openstreetmap.org/?mlat='+e.lat+'&mlon='+e.lon+'&zoom=17">Carte</a>':'')+'</div>').join(''):'Aucun choc enregistré.';
+}
+$('bsync').onclick=()=>send('H?');
+$('bclr').onclick=()=>{if(confirm('Effacer les chutes du boîtier ?'))send('CLR')};
+$('bwipe').onclick=()=>{if(confirm('Vider le journal ?')){log=[];sv('ev',log);drawLog()}};
+$('bcsv').onclick=()=>{
+  const r=['date,type,g,latitude,longitude'].concat(log.map(e=>[fd(e.t),TY[e.type],e.g,e.lat??'',e.lon??''].join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.join('\n')],{type:'text/csv'}));a.download='chocs.csv';a.click();
+};
+
+// réglages
+function showCfg(){
+  $('seuil').value=cfg.s;$('sv').textContent=cfg.s.toFixed(1);$('duree').value=cfg.d;$('dv').textContent=cfg.d;
+  $('arm').checked=!!cfg.a;$('conf').checked=!!cfg.m;$('armtxt').textContent='Détection : '+(cfg.a?'active':'désactivée');
+}
+$('seuil').oninput=e=>$('sv').textContent=(+e.target.value).toFixed(1);
+$('seuil').onchange=e=>{cfg.s=+e.target.value;send('S:'+cfg.s)};
+$('duree').oninput=e=>$('dv').textContent=e.target.value;
+$('duree').onchange=e=>send('D:'+e.target.value);
+$('arm').onchange=e=>send('A:'+(e.target.checked?1:0));
+$('conf').onchange=e=>send('M:'+(e.target.checked?1:0));
+$('bcal').onclick=()=>{send('CAL');alert('Position de référence enregistrée.')};
+[['Sensible',2.5],['Route lisse',3.5],['Chemin',4.5]].forEach(([n,v])=>{
+  const b=document.createElement('button');b.className='gh';b.textContent=n+' ('+v+' g)';
+  b.onclick=()=>{cfg.s=v;showCfg();send('S:'+v)};$('pre').appendChild(b)});
+
+// urgence
+$('num').value=sos.n;$('msg').value=sos.m;$('cd').value=sos.t;$('cv2').textContent=sos.t;
+const saveSos=()=>{sos={n:$('num').value.trim(),m:$('msg').value,t:+$('cd').value};$('cv2').textContent=sos.t;sv('sos',sos)};
+['num','msg','cd'].forEach(i=>$(i).oninput=saveSos);
+
+showCfg();drawLog();drawFalls();
+</script></body></html>
