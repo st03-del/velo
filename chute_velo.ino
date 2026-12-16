@@ -28,6 +28,7 @@ float rx = 0, ry = 0, rz = 1, lx = 0, ly = 0, lz = 1;   // rx..rz = gravite au r
 float peak, vf, sx, sy, sz, sg, sg2, livePeak;
 int sn; uint8_t over;
 BLECharacteristic *txC;
+uint8_t fails; unsigned long resendAt; String resendMsg;
 
 uint32_t epoch() { return synced ? tOff + millis() / 1000 : 0; }
 void tx(String s) {
@@ -70,7 +71,7 @@ void sendHist() {
 void startAlarm(float g, bool save) {
   if (alarmOn) return;
   alarmOn = true; alarmStart = millis();
-  if (save) { saveEvent(g); tx("E:0," + String(epoch()) + "," + String(g, 1)); }
+  if (save) { saveEvent(g); resendMsg = "E:0," + String(epoch()) + "," + String(g, 1); tx(resendMsg); resendAt = millis() + 800; }
   else tx("E:T");
 }
 void stopAlarm() {
@@ -202,6 +203,9 @@ void handleButton() {
     armed = !armed; saveCfg(); pCfg = true; btnIgn = true;
     if (armed) { beep(150); delay(100); beep(150); } else beep(600);
   }
+  if (!p && lastBtn && !btnIgn && millis() - btnStart < 1000) {   // appui court : etat de la detection
+    if (armed) { beep(150); delay(100); beep(150); } else beep(600);
+  }
   lastBtn = p;
 }
 
@@ -225,9 +229,12 @@ void loop() {
   if (millis() - lastSample >= 5) {
     lastSample = millis();
     float ax, ay, az;
-    if (readAccel(ax, ay, az)) process(ax, ay, az);
+    if (readAccel(ax, ay, az)) { fails = 0; process(ax, ay, az); }
+    else if (++fails > 50) { fails = 0; initMPU(); }   // capteur bloque : on le relance
     if (bleOn && millis() - lastLive >= 200) { lastLive = millis(); tx("G:" + String(livePeak, 2)); livePeak = 0; }
   }
+  if (resendAt && millis() > resendAt) { resendAt = 0; if (alarmOn) tx(resendMsg); }   // 2e envoi de l'alerte, par securite
+  if (!alarmOn) digitalWrite(LED_PIN, armed && (millis() % 2000) < 60);                // LED : flash = detection active
   if (pCfg) { pCfg = false; sendCfg(); }
   if (pHist) { pHist = false; sendHist(); }
 }
