@@ -1,4 +1,4 @@
-// ChuteVelo v2 - ESP32 + MPU6050 + buzzer + bouton
+// Sentinelle v2 - ESP32 + MPU6050 + buzzer + bouton
 // Reconnait : CHUTE, nid de poule, bosse, choc lateral, choc fort
 #include <Wire.h>
 #include <Preferences.h>
@@ -28,7 +28,8 @@ float rx = 0, ry = 0, rz = 1, lx = 0, ly = 0, lz = 1;   // rx..rz = gravite au r
 float peak, vf, sx, sy, sz, sg, sg2, livePeak;
 int sn; uint8_t over;
 BLECharacteristic *txC;
-uint8_t fails; unsigned long resendAt; String resendMsg;
+bool theft; unsigned long theftArm; uint8_t tcount, fails; unsigned long resendAt; String resendMsg;
+uint8_t pre[100], rec[250], preI, half, recType; int recN; bool recOn, recReady, pRec; float pairMax;
 
 uint32_t epoch() { return synced ? tOff + millis() / 1000 : 0; }
 void tx(String s) {
@@ -36,7 +37,7 @@ void tx(String s) {
   txC->setValue((uint8_t*)s.c_str(), s.length());
   txC->notify();
 }
-void sendCfg() { tx("C:" + String(seuilG, 1) + "," + dureeS + "," + armed + "," + confirmOn); }
+void sendCfg() { tx("C:" + String(seuilG, 1) + "," + String(dureeS) + "," + String(armed ? 1 : 0) + "," + String(confirmOn ? 1 : 0) + "," + String(theft ? 1 : 0)); }
 void beep(int ms) { digitalWrite(BUZ_PIN, HIGH); delay(ms); digitalWrite(BUZ_PIN, LOW); }
 void saveCfg() {
   prefs.putFloat("seuil", seuilG); prefs.putUShort("duree", dureeS);
@@ -74,14 +75,20 @@ void startAlarm(float g, bool save) {
   if (save) { saveEvent(g); resendMsg = "E:0," + String(epoch()) + "," + String(g, 1); tx(resendMsg); resendAt = millis() + 800; }
   else tx("E:T");
 }
-void stopAlarm() {
+void endAlarm(bool user);
+void stopAlarm() { endAlarm(true); }
+void endAlarm(bool user) {
   alarmOn = false; digitalWrite(BUZ_PIN, LOW); digitalWrite(LED_PIN, LOW);
-  lockUntil = millis() + 3000; over = 0; tx("OFF");
+  lockUntil = millis() + 3000; over = 0; tx(user ? "OFF" : "END");   // OFF = coupee par une personne, END = fin de duree
+}
+void startTheft(float g) {   // antivol : le velo gare a bouge
+  alarmOn = true; alarmStart = millis();
+  tx("E:5," + String(epoch()) + "," + String(g, 1));
 }
 void updAlarm() {
   if (!alarmOn) return;
   unsigned long t = millis() - alarmStart;
-  if (t > (unsigned long)dureeS * 1000UL) { stopAlarm(); return; }
+  if (t > (unsigned long)dureeS * 1000UL) { endAlarm(false); return; }
   bool on = (t % 400) < 250;
   digitalWrite(BUZ_PIN, on); digitalWrite(LED_PIN, on);
 }
@@ -127,6 +134,7 @@ void finishEvent() {
   if (peak >= seuilG) type = (tilt > 40 || (ff && still)) ? CHUTE : CHOC;
   else if (vf > 0.7) type = dur < 80 ? NID : BOSSE;
   else type = LATERAL;
+  recOn = false; recReady = true; recType = type;
   Serial.printf("type=%d pic=%.1fg incl=%.0f vert=%.2f duree=%lums immobile=%d chutelibre=%d\n",
                 type, peak, tilt, vf, dur, still, ff);
   if (type == CHUTE) startAlarm(peak, true);
@@ -138,6 +146,19 @@ void process(float ax, float ay, float az) {
   unsigned long now = millis();
   lx = ax; ly = ay; lz = az;
   if (g > livePeak) livePeak = g;
+  if (theft) {   // mode antivol : le moindre deplacement declenche l'alarme
+    if (now > theftArm && !alarmOn && now > lockUntil) {
+      tcount = fabs(g - 1) > 0.25 ? tcount + 1 : 0;
+      if (tcount >= 3) { tcount = 0; startTheft(g); }
+    }
+    return;
+  }
+  pairMax = fmaxf(pairMax, g);   // enregistrement brut : 1 valeur / 10 ms, en 1/10 de g
+  if (++half >= 2) {
+    half = 0; uint8_t v = (uint8_t)fminf(pairMax * 10, 255); pairMax = 0;
+    pre[preI] = v; preI = (preI + 1) % 100;
+    if (recOn && recN < 250) rec[recN++] = v;
+  }
   if (g < 0.5) { if (!lowStart) lowStart = now; if (now - lowStart >= 30) ffLast = now; }
   else lowStart = 0;
 
@@ -150,6 +171,8 @@ void process(float ax, float ay, float az) {
     if (!confirmOn && g >= seuilG) { startAlarm(g, true); return; }   // mode immediat
     inEvent = true; evStart = now; durLast = now; peak = g; vf = fracVert(ax, ay, az, g);
     sx = sy = sz = sg = sg2 = 0; sn = 0;
+    for (int i = 0; i < 100; i++) rec[i] = pre[(preI + i) % 100];   // 1 s avant le choc
+    recN = 100; recOn = true; recReady = false;
   } else {
     unsigned long t = now - evStart;
     if (g > peak) { peak = g; vf = fracVert(ax, ay, az, g); }
@@ -157,6 +180,18 @@ void process(float ax, float ay, float az) {
     if (t >= 800) { sx += ax; sy += ay; sz += az; sg += g; sg2 += g * g; sn++; }
     if (t >= 1500) finishEvent();
   }
+}
+
+// ---- envoi de l'enregistrement (2,5 s : 1 s avant + 1,5 s apres le choc) ----
+void sendRec() {
+  if (!recReady) { tx("R:N"); return; }
+  tx("R:" + String(recType) + "," + String(recN));
+  for (int i = 0; i < recN; i += 9) {
+    String m = "D:";
+    for (int j = i; j < i + 9 && j < recN; j++) { char h[3]; sprintf(h, "%02x", rec[j]); m += h; }
+    delay(30); tx(m);
+  }
+  tx("R:E");
 }
 
 // ---- Bluetooth ----
@@ -171,17 +206,19 @@ class RxCB : public BLECharacteristicCallbacks {
     else if (m.startsWith("D:")) { dureeS = constrain(m.substring(2).toInt(), 3, 120); saveCfg(); pCfg = true; }
     else if (m.startsWith("A:")) { armed = m.substring(2).toInt() == 1; saveCfg(); pCfg = true; }
     else if (m.startsWith("M:")) { confirmOn = m.substring(2).toInt() == 1; saveCfg(); pCfg = true; }
+    else if (m.startsWith("V:")) { theft = m.substring(2).toInt() == 1; tcount = 0; if (theft) theftArm = millis() + 10000; pCfg = true; }
     else if (m.startsWith("T:")) { tOff = strtoul(m.substring(2).c_str(), NULL, 10) - millis() / 1000; synced = true; }
     else if (m == "STOP") { if (alarmOn) stopAlarm(); }
     else if (m == "TEST") startAlarm(0, false);
     else if (m == "CAL") { rx = lx; ry = ly; rz = lz; }
     else if (m == "H?") pHist = true;
+    else if (m == "R?") pRec = true;
     else if (m == "C?") pCfg = true;
     else if (m == "CLR") { prefs.putUChar("n", 0); pHist = true; }
   }
 };
 void initBLE() {
-  BLEDevice::init("ChuteVelo");
+  BLEDevice::init("Sentinelle");
   BLEServer *srv = BLEDevice::createServer();
   srv->setCallbacks(new SrvCB());
   BLEService *svc = srv->createService(SVC_UUID);
@@ -237,4 +274,5 @@ void loop() {
   if (!alarmOn) digitalWrite(LED_PIN, armed && (millis() % 2000) < 60);                // LED : flash = detection active
   if (pCfg) { pCfg = false; sendCfg(); }
   if (pHist) { pHist = false; sendHist(); }
+  if (pRec) { pRec = false; sendRec(); }
 }

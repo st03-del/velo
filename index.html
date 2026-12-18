@@ -2,7 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a24">
-<title>ChuteVélo</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Sentinelle</title>
 <style>
 :root{--bg:#eef1f4;--sf:#fff;--ink:#101a24;--mu:#5b6874;--ln:#dde3e8;--or:#ff6a13;--ok:#12a05c;--ko:#d62839;--hd:#101a24}
 @media(prefers-color-scheme:dark){:root{--bg:#0d141b;--sf:#16202a;--ink:#eaf0f5;--mu:#8b9aa8;--ln:#263442;--hd:#0a1015}}
@@ -46,8 +47,31 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
 #ban button.gh{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--sf);padding:10px 16px;border-radius:99px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
 #toast.show{opacity:1}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.7px}
+.card{box-shadow:0 1px 0 var(--ln),0 10px 28px -18px #0004}
+nav button{position:relative}nav button.on::before{content:'';position:absolute;top:0;left:30%;right:30%;height:3px;background:var(--or);border-radius:0 0 3px 3px}
+.tab.on{animation:fi .25s}@keyframes fi{from{opacity:0;transform:translateY(6px)}}
+#ban{animation:pl 1s infinite alternate}@keyframes pl{to{background:#a81a2b}}
+.sb{margin:12px 12px 0;padding:13px 14px;border-radius:14px;font-weight:700;display:flex;align-items:center;gap:12px;background:var(--sf);box-shadow:0 1px 0 var(--ln)}
+.sb i{width:12px;height:12px;border-radius:50%;background:#8896a3;flex:none}
+.sb.ok i{background:var(--ok);box-shadow:0 0 0 5px #12a05c33}.sb.warn i{background:var(--or);box-shadow:0 0 0 5px #ff6a1333}.sb.lock i{background:#4da3ff;box-shadow:0 0 0 5px #4da3ff33}
+
+:root[data-theme=light]{--bg:#eef1f4;--sf:#fff;--ink:#101a24;--mu:#5b6874;--ln:#dde3e8;--hd:#101a24}
+:root[data-theme=dark]{--bg:#0d141b;--sf:#16202a;--ink:#eaf0f5;--mu:#8b9aa8;--ln:#263442;--hd:#0a1015}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px}
+.tile{background:var(--sf);border-radius:14px;padding:12px 6px;text-align:center;box-shadow:0 1px 0 var(--ln)}
+.tile b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.tile span{font-size:12px;color:var(--mu)}
+.ck{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--ln);align-items:center}.ck:first-child{border:0}
+.seg{display:flex;gap:6px}.seg button.on{background:var(--or);color:#fff;box-shadow:none}
+
+.ev>span{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--bg);flex:none;font-size:22px}
+.card:has(#gauge){background:linear-gradient(160deg,var(--sf) 40%,var(--bg))}
+header{box-shadow:0 6px 18px -10px #0008}
+#mic{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;padding:0;font-size:24px;background:var(--or);color:#fff;z-index:6;box-shadow:0 6px 18px -6px #0006}
+#mic.on{animation:pl2 .7s infinite alternate}@keyframes pl2{to{transform:scale(1.18)}}
+#tt th{font-weight:600;color:var(--mu);padding:4px}#tt td{border-top:1px solid var(--ln)}
 </style></head><body>
-<header><h1>Chute<span>Vélo</span></h1><div class="pill" id="pill"><span class="dot"></span><span id="stt">Déconnecté</span></div></header>
+<header><h1><svg viewBox="0 0 24 24" width="26" height="26" style="vertical-align:-6px;margin-right:8px"><path d="M12 2l9 3v7c0 5.500-3.800 9.200-9 10-5.200-.8-9-4.500-9-10V5z" fill="#ff6a13"/><path d="M8 12.500l3 3 5-6" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>Senti<span>nelle</span></h1><div class="pill" id="pill"><span class="dot"></span><span id="stt">Déconnecté</span></div></header>
 
 <div id="ban" hidden>
   <h3>Chute détectée</h3><div id="cd0"></div><div id="bs"></div>
@@ -57,6 +81,11 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
 <div id="toast"></div>
 
 <section class="tab on" id="t0">
+  <div class="card" id="guide"><h2>Bienvenue</h2>
+    <ol class="muted" style="margin:0 0 12px;padding-left:20px"><li>Allume le boîtier (2 bips) puis appuie sur « Connecter ».</li><li>Dans Urgence, donne le code ntfy à ton proche.</li><li>Fais le check-up, puis roule.</li></ol>
+    <button id="bguide" style="width:100%">Compris</button></div>
+  <div class="sb" id="sb"><i></i>Boîtier non connecté</div>
+  <div class="tiles"><div class="tile"><b id="k1">0</b><span>chocs aujourd'hui</span></div><div class="tile"><b id="k2">0</b><span>km cette semaine</span></div><div class="tile"><b id="k3">0</b><span>trajets</span></div></div>
   <div class="card">
     <svg id="gauge" viewBox="0 0 220 128">
       <path d="M20 110A90 90 0 0 1 200 110" fill="none" stroke="var(--ln)" stroke-width="16"/>
@@ -73,6 +102,17 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
     <p class="muted" id="warn" style="margin:10px 0 0"></p>
     <div class="row" style="margin-top:10px"><button class="ko" id="bstop">Arrêter l'alarme</button><button class="gh" id="btest">Tester l'alarme</button></div>
   </div>
+  <div class="card"><h2>Assistant vocal</h2>
+    <p class="muted" style="margin-top:0">Dis « Sentinelle » puis ta demande (« Sentinelle, arrête le bip »), ou appuie sur 🎤. Exemples : « combien de nids de poule aujourd'hui », « règle le seuil à 4 ». Dis « aide » pour la liste.</p>
+    <div class="row"><input type="text" id="qin" placeholder="Ou écris ta demande"><button class="gh sm" id="bask" style="flex:none">Envoyer</button></div>
+    <div class="sw" style="margin-top:10px"><span>Écoute permanente<br><small class="muted">Réagit au mot « Sentinelle » (écran allumé, internet requis)</small></span><input type="checkbox" id="earsw"></div>
+    <div id="al" class="muted" style="margin-top:10px"></div></div>
+  <div class="card"><h2>Apprentissage</h2>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b id="lvl" style="font-size:20px"></b><span class="muted" id="lpt"></span></div>
+    <div class="bar" style="height:10px"><i id="lbar" style="width:0"></i></div>
+    <div class="muted" id="lst" style="margin-top:10px"></div>
+    <div class="sw" style="margin-top:10px"><span>Apprendre automatiquement<br><small class="muted">Ajuste le seuil et prévient des nids de poule connus</small></span><input type="checkbox" id="lon"></div></div>
+  <div class="card"><h2>Check-up avant départ</h2><div id="ck"></div></div>
   <div class="card"><h2>Trajet</h2>
     <div class="sub" id="rinfo">Aucun trajet en cours.</div>
     <div class="row" style="margin-top:10px"><button class="or" id="bride">Démarrer un trajet</button></div></div>
@@ -87,6 +127,20 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
   <div class="card"><h2>Chutes mémorisées dans le boîtier</h2>
     <div id="falls" class="muted">Connecte le boîtier pour les lire.</div>
     <div class="row" style="margin-top:10px"><button class="gh sm" id="bsync">Actualiser</button><button class="gh sm" id="bclr">Effacer</button></div></div>
+  <div class="card"><h2>Carte des chocs</h2><canvas id="map" width="640" height="320" style="height:200px"></canvas><div class="muted" id="mapn" style="margin-top:6px"></div></div>
+  <div class="card"><h2>7 derniers jours</h2><div id="wk" style="display:flex;gap:6px;align-items:flex-end;height:110px"></div></div>
+  <div class="card"><h2>Signaler les nids de poule</h2>
+    <p class="muted" style="margin-top:0">Positions arrondies à environ 10 m, sans nom ni heure. Envoie-les à la mairie ou exporte-les en GeoJSON (format ouvert, utilisable sur OpenStreetMap).</p>
+    <div class="row"><button class="gh" id="bmai">Signaler à la mairie</button><button class="gh" id="bgeo">Exporter GeoJSON</button></div></div>
+  <div class="card"><h2>Protocole de test</h2>
+    <p class="muted" style="margin-top:0">Choisis le choc que tu vas faire, puis fais-le dans les 12 s. L'appli compare avec ce que le boîtier a reconnu.</p>
+    <div class="row" id="tb"><button class="gh sm" data-x="0">🚨 Chute</button><button class="gh sm" data-x="1">🕳️ Nid</button><button class="gh sm" data-x="2">⛰️ Bosse</button></div>
+    <div id="tt" style="margin-top:12px;overflow-x:auto"></div>
+    <div class="row" style="margin-top:10px"><button class="gh sm" id="btcsv">Exporter CSV</button><button class="gh sm" id="btclr">Effacer</button></div></div>
+  <div class="card"><h2>Enregistrements bruts</h2>
+    <p class="muted" style="margin-top:0">Après un choc, récupère les mesures du boîtier (1 s avant, 1,5 s après) pour comparer les courbes. Trait vertical = début du choc.</p>
+    <canvas id="rc" width="640" height="200" style="height:150px"></canvas><div id="rl" class="muted" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px"><button class="gh sm" id="brec">Récupérer le dernier</button><button class="gh sm" id="brcsv">Exporter CSV</button><button class="gh sm" id="brclr">Effacer</button></div></div>
   <div class="card"><h2>Trajets</h2><div id="rides" class="muted">Aucun trajet enregistré.</div></div>
   <div class="card"><h2>Journal</h2><div class="chips" id="chips"></div><div id="log" class="muted"></div>
     <div class="row" style="margin-top:10px"><button class="gh sm" id="bcsv">Exporter en CSV</button><button class="gh sm" id="bwipe">Vider</button></div></div>
@@ -104,6 +158,17 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
     <div class="sw"><span>Confirmer la chute<br><small class="muted">Attend 1,5 s et vérifie que le vélo est couché</small></span><input type="checkbox" id="conf"></div>
     <div class="sw"><span>Sirène sur le téléphone<br><small class="muted">Sonne pendant le compte à rebours</small></span><input type="checkbox" id="sir"></div>
   </div>
+  <div class="card"><h2>Apparence et confort</h2>
+    <div class="seg" id="thm"><button class="gh sm" data-m="auto">Auto</button><button class="gh sm" data-m="light">Clair</button><button class="gh sm" data-m="dark">Sombre</button></div>
+    <div class="sw" style="margin-top:14px"><span>Trajet automatique<br><small class="muted">Démarre tout seul quand tu roules (GPS)</small></span><input type="checkbox" id="ar"></div>
+    <div class="sw"><span>Voix du téléphone<br><small class="muted">Annonce les alertes à voix haute</small></span><input type="checkbox" id="vx"></div>
+    <button class="gh" id="bsir" style="width:100%;margin-top:10px">Tester la sirène et la voix</button></div>
+  <div class="card"><h2>Application</h2><p class="muted" style="margin-top:0">Installe Sentinelle sur l'écran d'accueil : elle s'ouvre comme une vraie appli et se charge même sans réseau (les messages et le fond de carte demandent internet).</p><button class="gh" id="binst" style="width:100%">Installer l'appli</button></div>
+  <div class="card"><h2>Sauvegarde</h2><p class="muted" style="margin-top:0">Copie de tes réglages, trajets et chocs, à garder en lieu sûr (elle contient ton code d'alerte). Utile pour changer de téléphone.</p>
+    <div class="row"><button class="gh" id="bexp">Exporter</button><button class="gh" id="bimp">Importer</button></div><input type="file" id="fimp" accept=".json" hidden></div>
+  <div class="card"><h2>Seuil conseillé</h2><div id="sc" class="muted"></div><button class="gh" id="bsc" style="width:100%;margin-top:10px" hidden>Appliquer ce seuil</button></div>
+  <div class="card"><h2>Antivol</h2>
+    <div class="sw" style="border:0;padding:0"><span>Mode antivol<br><small class="muted">Vélo garé : s'il bouge, le buzzer sonne et ton proche est prévenu. Actif 10 s après l'activation.</small></span><input type="checkbox" id="thf"></div></div>
   <div class="card"><h2>Calibrage</h2>
     <p class="muted" style="margin-top:0">Vélo droit et immobile, enregistre la position de référence.</p>
     <button class="gh" id="bcal" style="width:100%">Calibrer maintenant</button></div>
@@ -134,6 +199,9 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
     <p class="muted">Garde la page ouverte au premier plan. Le SMS s'ouvre prêt à envoyer : appuie sur Envoyer.</p></div>
 </section>
 
+<div id="fb" class="card" hidden style="position:fixed;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));z-index:25;box-shadow:0 10px 30px #0006"><b>Cette alerte était…</b>
+  <div class="row" style="margin-top:8px"><button id="fv" class="gh sm">Une vraie chute</button><button id="ff" class="or sm">Une fausse alerte</button></div></div>
+<button id="mic" aria-label="Assistant vocal">🎤</button>
 <nav>
   <button class="on" data-t="0"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Direct</button>
   <button data-t="1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historique</button>
@@ -144,7 +212,7 @@ input[type=text],input[type=tel],textarea{width:100%;font:inherit;padding:11px;b
 <script>
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const TY=['Chute','Nid de poule','Bosse ou ralentisseur','Choc latéral','Choc fort'],IC=['🚨','🕳️','⛰️','↔️','💥'];
+const TY=['Chute','Nid de poule','Bosse ou ralentisseur','Choc latéral','Choc fort','Vélo déplacé'],IC=['🚨','🕳️','⛰️','↔️','💥','🔒'];
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let dev,rx,q=Promise.resolve(),pos=null,pts=[],falls=[],cfg={s:3,d:15,a:1,m:1},sosT=null,manual=false,demo=null,demoEv=null,peakS=0,filt=-1,gpsOn=false;
@@ -154,7 +222,11 @@ const fd=t=>t?new Date(t*1000).toLocaleString('fr-FR'):'heure inconnue';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)}
 function setSt(s){const m={off:['Déconnecté',''],on:['Connecté','on'],wait:['Reconnexion…','wait'],demo:['Démo','demo']}[s];
   $('stt').textContent=m[0];$('pill').className='pill '+m[1];
-  $('conn').textContent=s=='on'?'Déconnecter':'Connecter le boîtier';$('bfake').hidden=s!='demo';$('bdemo').textContent=s=='demo'?'Arrêter la démo':'Lancer la démo'}
+  $('conn').textContent=s=='on'?'Déconnecter':'Connecter le boîtier';$('bfake').hidden=s!='demo';$('bdemo').textContent=s=='demo'?'Arrêter la démo':'Lancer la démo';sbar()}
+function sbar(){
+  const m=!(rx||demo)?['','Boîtier non connecté']:cfg.th?['lock','Antivol actif : le vélo est surveillé']:cfg.a?['ok','Tout va bien : détection de chute active']:['warn','Détection de chute désactivée'];
+  $('sb').className='sb '+m[0];$('sb').innerHTML='<i></i>'+m[1];
+}
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));
@@ -174,13 +246,13 @@ async function link(){
 }
 async function retry(){
   for(let i=0;i<6&&!manual;i++){setSt('wait');await sleep(2500);try{await link();toast('Reconnecté');return}catch(e){}}
-  setSt('off');toast('Boîtier perdu')
+  setSt('off');toast('Boîtier perdu');if(ride)navigator.vibrate?.([400,150,400,150,400])
 }
 $('conn').onclick=async()=>{
   if(rx){manual=true;dev.gatt.disconnect();return}
   stopDemo();
   try{
-    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]},{namePrefix:'Chute'}],optionalServices:[SVC]});
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]},{namePrefix:'Sentinelle'},{namePrefix:'Chute'}],optionalServices:[SVC]});
     manual=false;
     dev.addEventListener('gattserverdisconnected',()=>{rx=null;if(manual)setSt('off');else retry()});
     await link();$('warn').textContent='';
@@ -189,11 +261,14 @@ $('conn').onclick=async()=>{
 function onData(e){
   const s=new TextDecoder().decode(e.target.value).trim(),i=s.indexOf(':'),k=i<0?s:s.slice(0,i),v=i<0?[]:s.slice(i+1).split(',');
   if(k=='G')live(+v[0]);
-  else if(k=='C'){cfg={s:+v[0],d:+v[1],a:+v[2],m:+v[3]};showCfg()}
+  else if(k=='C'){cfg={s:+v[0],d:+v[1],a:+v[2],m:+v[3],th:+v[4]||0};showCfg()}
   else if(k=='N'){falls=[];drawFalls()}
   else if(k=='H'){falls.push({t:+v[0],g:+v[1]});drawFalls()}
   else if(k=='E')onEvent(v);
+  else if(k=='R'){if(v[0]=='N')toast('Aucun enregistrement dans le boîtier');else if(v[0]=='E')recDone();else rbuf={type:+v[0],d:[]}}
+  else if(k=='D'&&rbuf){for(let i=0;i+1<v[0].length;i+=2)rbuf.d.push(parseInt(v[0].substr(i,2),16)/10)}
   else if(k=='OFF'){allClear();$('ban').hidden=true}
+  else if(k=='END')ringing=false;
 }
 
 // ---- direct ----
@@ -215,16 +290,19 @@ $('btest').onclick=()=>{if(!rx&&!demo)return toast("Connecte d'abord le boîtier
 
 // ---- événements ----
 function onEvent(v){
-  if(v[0]=='T'){$('last').textContent="Test de l'alarme";return}
+  if(v[0]=='T'){ringing=true;ringType=-1;$('last').textContent="Test de l'alarme";return}
   if(v[0]=='0'){if(Date.now()-lastFall<5000)return;lastFall=Date.now()}
+  if(v[0]=='0'||v[0]=='5'){ringing=true;ringType=+v[0];if(v[0]=='0')lastFallG=+v[2]}if(tp)tend(+v[0]);
   const e={t:+v[1]||Math.floor(Date.now()/1000),type:+v[0],g:+v[2],lat:pos?.lat,lon:pos?.lon};
   if(ride)ride.n[e.type]++;log.unshift(e);log=log.slice(0,300);sv('ev',log);
   $('last').innerHTML='<div style="font-size:19px;color:var(--ink)">'+IC[e.type]+' <b>'+TY[e.type]+'</b></div>'+e.g.toFixed(1)+' g · '+fd(e.t);
   drawLog();
-  if(e.type==0){send('H?');fall()}else toast(IC[e.type]+' '+TY[e.type]+' · '+e.g.toFixed(1)+' g')
+  if(e.type==0){send('H?');fall()}
+  else if(e.type==5){navigator.vibrate?.([300,100,300]);toast('🔒 Ton vélo bouge !');if(hasAuto())autoSend('Ton vélo est en train d\'être déplacé !','🔒 Antivol')}
+  else toast(IC[e.type]+' '+TY[e.type]+' · '+e.g.toFixed(1)+' g')
 }
 function fall(){
-  $('ban').hidden=false;navigator.vibrate?.([500,200,500,200,500]);siren(true);
+  $('ban').hidden=false;navigator.vibrate?.([500,200,500,200,500]);siren(true);say('Chute détectée. Dis : je vais bien, ou appuie sur le bouton.',()=>listen(true));
   clearInterval(sosT);
   if(!sos.n&&!hasAuto()){$('cd0').textContent='';$('bs').textContent="Aucun contact d'urgence enregistré.";$('bsend').hidden=true;return}
   let r=sos.t;$('bsend').hidden=false;
@@ -244,8 +322,8 @@ $('bsos').onclick=()=>sos.n?sendSms():toast("Entre d'abord un numéro");
 function drawFalls(){
   $('falls').innerHTML=falls.length?falls.map(f=>'<div class="ev"><span>🚨</span><div><b>'+f.g.toFixed(1)+' g</b><small>'+fd(f.t)+'</small></div></div>').join(''):'Aucune chute enregistrée.';
 }
-function drawLog(){
-  const n=[0,0,0,0,0];log.forEach(e=>n[e.type]++);const mx=Math.max(1,...n);
+function drawLog(){tiles();drawMap();drawWeek();seuilConseil();drawLearn();
+  const n=[0,0,0,0,0,0];log.forEach(e=>n[e.type]++);const mx=Math.max(1,...n);
   $('stats').innerHTML=log.length?TY.map((t,i)=>'<div>'+IC[i]+' '+t+'<b>'+n[i]+'</b><div class="bar"><i style="width:'+n[i]/mx*100+'%"></i></div></div>').join(''):'<span class="muted">Rien pour l\'instant. Lance la démo pour voir un exemple.</span>';
   $('chips').innerHTML=['Tous'].concat(TY).map((t,i)=>'<button class="gh sm'+(filt==i-1?' on':'')+'" data-f="'+(i-1)+'">'+(i?IC[i-1]+' ':'')+t+'</button>').join('');
   $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{filt=+b.dataset.f;drawLog()});
@@ -263,13 +341,14 @@ $('bcsv').onclick=()=>{
 // ---- réglages ----
 function showCfg(){
   $('seuil').value=cfg.s;$('sv').textContent=cfg.s.toFixed(1);$('duree').value=cfg.d;$('dv').textContent=cfg.d;
-  $('arm').checked=!!cfg.a;$('conf').checked=!!cfg.m;$('armtxt').textContent='Détection '+(cfg.a?'active':'désactivée');
+  $('arm').checked=!!cfg.a;$('conf').checked=!!cfg.m;$('thf').checked=!!cfg.th;sbar();$('armtxt').textContent='Détection '+(cfg.a?'active':'désactivée');
 }
 $('seuil').oninput=e=>{$('sv').textContent=(+e.target.value).toFixed(1);cfg.s=+e.target.value};
 $('seuil').onchange=e=>send('S:'+e.target.value);
 $('duree').oninput=e=>$('dv').textContent=e.target.value;
 $('duree').onchange=e=>send('D:'+e.target.value);
 $('arm').onchange=e=>{cfg.a=e.target.checked?1:0;showCfg();send('A:'+cfg.a)};
+$('thf').onchange=e=>{cfg.th=e.target.checked?1:0;send('V:'+cfg.th);if(cfg.th)toast('Antivol actif dans 10 s : éloigne-toi du vélo');sbar()};
 $('conf').onchange=e=>send('M:'+(e.target.checked?1:0));
 $('bcal').onclick=()=>{send('CAL');toast(rx?'Position de référence enregistrée':"Connecte d'abord le boîtier")};
 [['Sensible',2.5],['Route',3.5],['Chemin',4.5]].forEach(([n,v])=>{
@@ -294,7 +373,7 @@ $('bfake').onclick=()=>{live(7.2);onEvent([0,0,'7.2'])};
 
 // ---- messages automatiques ----
 let au={on:true,topic:'',tt:'',tc:'',...ld('auto',{})},sent=false,trackT=null,lastFall=0;
-if(!au.topic){au.topic='chutevelo-'+Math.random().toString(36).slice(2,10);sv('auto',au)}
+if(!au.topic){au.topic='sentinelle-'+Math.random().toString(36).slice(2,10);sv('auto',au)}
 const hasAuto=()=>au.on&&(au.topic||(au.tt&&au.tc));
 async function autoSend(txt,title){
   const u=pos?'https://maps.google.com/?q='+pos.lat+','+pos.lon:'',full=txt+(u?' Position : '+u:'');let ok=false;
@@ -311,27 +390,27 @@ async function doSend(){
   if(!hasAuto()){sendSms();return}
   const ok=await autoSend(sos.m+(sos.i?' '+sos.i:''),'🚨 Chute à vélo');
   if(!ok){$('bs').textContent="Pas d'internet : SMS à envoyer à la main";sendSms();return}
-  sent=true;$('bs').textContent='Alerte envoyée automatiquement';toast('Alerte envoyée');
-  let n=0;clearInterval(trackT);trackT=setInterval(()=>{if(++n>10)clearInterval(trackT);else autoSend('Nouvelle position.','Suivi ChuteVélo')},60000);
+  sent=true;$('bs').textContent='Alerte envoyée automatiquement';toast('Alerte envoyée');say('Alerte envoyée à ton proche.');
+  let n=0;clearInterval(trackT);trackT=setInterval(()=>{if(++n>10)clearInterval(trackT);else autoSend('Nouvelle position.','Suivi Sentinelle')},60000);
 }
-function allClear(){
+function allClear(){const was=ringing&&ringType===0;ringing=false;if(was)fbShow();
   cancelSos();clearInterval(trackT);
-  if(sent){sent=false;autoSend('Fausse alerte, tout va bien.','✅ ChuteVélo')}
+  if(sent){sent=false;autoSend('Fausse alerte, tout va bien.','✅ Sentinelle')}
 }
 $('auto').checked=au.on;$('topic').value=au.topic;$('tgt').value=au.tt;$('tgc').value=au.tc;
 const saveAu=()=>{au={on:$('auto').checked,topic:$('topic').value.trim(),tt:$('tgt').value.trim(),tc:$('tgc').value.trim()};sv('auto',au)};
 ['auto','topic','tgt','tgc'].forEach(i=>$(i).oninput=saveAu);$('auto').onchange=saveAu;
-$('bgen').onclick=()=>{$('topic').value='chutevelo-'+Math.random().toString(36).slice(2,10);saveAu();toast('Nouveau code : donne-le à ton proche')};
+$('bgen').onclick=()=>{$('topic').value='sentinelle-'+Math.random().toString(36).slice(2,10);saveAu();toast('Nouveau code : donne-le à ton proche')};
 $('bmsg').onclick=async()=>{
   if(!hasAuto())return toast('Active l\'envoi et entre un code');gps();
-  toast(await autoSend('Test : le système fonctionne.','Test ChuteVélo')?'Message envoyé':'Échec, vérifie internet');
+  toast(await autoSend('Test : le système fonctionne.','Test Sentinelle')?'Message envoyé':'Échec, vérifie internet');
 };
 
 // ---- GPS ----
 function gps(){
   if(gpsOn||!navigator.geolocation)return;gpsOn=true;
   navigator.geolocation.watchPosition(p=>{
-    pos={lat:p.coords.latitude,lon:p.coords.longitude};$('gps').textContent='Position GPS : OK';
+    pos={lat:p.coords.latitude,lon:p.coords.longitude};$('gps').textContent='Position GPS : OK';if(ride&&p.coords.speed>ride.vm)ride.vm=p.coords.speed;autoRide(p.coords.speed);warnPots(p.coords.speed);
     if(ride){if(lastP){const d=dist(lastP,pos);if(d>5){ride.d+=d;lastP=pos}}else lastP=pos}
   },()=>$('gps').textContent='Position GPS : refusée',{enableHighAccuracy:true});
 }
@@ -340,16 +419,16 @@ const dist=(a,b)=>{const R=6371e3,r=Math.PI/180;return R*Math.hypot((b.lon-a.lon
 // ---- trajets ----
 let ride=null,rides=ld('rides',[]),rideT=null,lastP=null;
 const dur=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'};
-function rideShow(){$('rinfo').innerHTML='<b>'+dur(Date.now()-ride.t0)+'</b> · '+(ride.d/1000).toFixed(2)+' km<br>🕳️ '+ride.n[1]+' · ⛰️ '+ride.n[2]+' · 🚨 '+ride.n[0]}
+function rideShow(){$('rinfo').innerHTML='<b>'+dur(Date.now()-ride.t0)+'</b> · '+(ride.d/1000).toFixed(2)+' km · max '+(ride.vm*3.6).toFixed(0)+' km/h<br>🕳️ '+ride.n[1]+' · ⛰️ '+ride.n[2]+' · 🚨 '+ride.n[0]}
 $('bride').onclick=()=>{
-  if(!ride){gps();ride={t0:Date.now(),d:0,n:[0,0,0,0,0],pk:0};lastP=pos;rideT=setInterval(rideShow,1000);$('bride').textContent='Terminer le trajet';rideShow();return}
+  if(!ride){gps();ride={t0:Date.now(),d:0,n:[0,0,0,0,0,0],pk:0,vm:0};lastP=pos;rideT=setInterval(rideShow,1000);$('bride').textContent='Terminer le trajet';rideShow();return}
   clearInterval(rideT);ride.t1=Date.now();rides.unshift(ride);rides=rides.slice(0,30);sv('rides',rides);ride=null;
-  $('bride').textContent='Démarrer un trajet';$('rinfo').textContent='Trajet enregistré dans l\'historique.';drawRides();
+  $('bride').textContent='Démarrer un trajet';$('rinfo').textContent='Trajet enregistré dans l\'historique.';drawRides();learnRide();
 };
-function drawRides(){
+function drawRides(){tiles();
   $('rides').innerHTML=rides.length?rides.map(r=>{
     const km=r.d/1000,bad=(r.n[1]+r.n[2])/Math.max(km,.1),q=bad<2?'Route lisse':bad<6?'Route moyenne':'Route dégradée';
-    return '<div class="ev"><span>🚲</span><div><b>'+dur(r.t1-r.t0)+' · '+km.toFixed(2)+' km</b><small>'+fd(r.t0/1000)+'<br>🕳️ '+r.n[1]+' · ⛰️ '+r.n[2]+' · 🚨 '+r.n[0]+' · pic '+r.pk.toFixed(1)+' g · '+q+'</small></div></div>'}).join(''):'Aucun trajet enregistré.';
+    return '<div class="ev"><span>🚲</span><div><b>'+dur(r.t1-r.t0)+' · '+km.toFixed(2)+' km</b><small>'+fd(r.t0/1000)+'<br>🕳️ '+r.n[1]+' · ⛰️ '+r.n[2]+' · 🚨 '+r.n[0]+' · '+(km/Math.max((r.t1-r.t0)/36e5,.001)).toFixed(0)+' km/h moy · pic '+r.pk.toFixed(1)+' g · '+q+'</small></div></div>'}).join(''):'Aucun trajet enregistré.';
 }
 
 // ---- sirène du téléphone ----
@@ -371,5 +450,255 @@ $('bshare').onclick=async()=>{
   try{if(navigator.share)await navigator.share({title:'Ma position',text:'Ma position :',url:u});else{await navigator.clipboard.writeText(u);toast('Lien copié')}}catch(e){}
 };
 
-setSt('off');showCfg();drawLog();drawFalls();drawRides();
+// ---- apparence ----
+let theme=ld('theme','auto');
+function applyTheme(){
+  if(theme=='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;
+  document.querySelectorAll('#thm button').forEach(b=>b.classList.toggle('on',b.dataset.m==theme));
+}
+document.querySelectorAll('#thm button').forEach(b=>b.onclick=()=>{theme=b.dataset.m;sv('theme',theme);applyTheme()});
+applyTheme();
+
+// ---- voix ----
+let vx=ld('vx',true);$('vx').checked=vx;$('vx').onchange=e=>{vx=e.target.checked;sv('vx',vx)};
+const say=(t,cb)=>{if(!vx){cb&&cb();return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.onstart=()=>speaking=true;u.onend=()=>{speaking=false;mute=Date.now()+800;cb&&cb()};speechSynthesis.speak(u)}catch(e){speaking=false;cb&&cb()}};
+
+// ---- trajet automatique ----
+let ar=ld('ar',false),movT=0,stillT=0;$('ar').checked=ar;$('ar').onchange=e=>{ar=e.target.checked;sv('ar',ar)};
+function autoRide(v){
+  if(!ar||v==null)return;const t=Date.now();
+  if(v>2.5){stillT=0;movT=movT||t;if(!ride&&t-movT>8000){$('bride').click();toast('Trajet démarré automatiquement')}}
+  else if(v<0.7){movT=0;stillT=stillT||t;if(ride&&t-stillT>180000){$('bride').click();toast('Trajet terminé automatiquement')}}
+}
+
+// ---- résumé et check-up ----
+function tiles(){
+  const d0=new Date();d0.setHours(0,0,0,0);const w0=Date.now()-7*864e5;
+  $('k1').textContent=log.filter(e=>e.t*1000>=d0).length;
+  $('k2').textContent=(rides.filter(r=>r.t0>=w0).reduce((a,r)=>a+r.d,0)/1000).toFixed(1);
+  $('k3').textContent=rides.length;
+}
+function checkup(){
+  const it=[[!!(rx||demo),'Boîtier connecté'],[!!cfg.a&&!cfg.th,'Détection de chute active'],[!!pos,'Position GPS trouvée'],[hasAuto()||!!sos.n,'Contact prêt'],[navigator.onLine,'Internet disponible']];
+  const ok=it.every(x=>x[0]);
+  $('ck').innerHTML=it.map(x=>'<div class="ck"><span>'+(x[0]?'✅':'⚠️')+'</span>'+x[1]+'</div>').join('')+'<div class="sub" style="margin-top:10px"><b>'+(ok?'Prêt à rouler 🚲':'Pas encore prêt')+'</b></div>';
+}
+setInterval(checkup,2000);
+
+// ---- carte et semaine ----
+function drawMap(){
+  const c=$('map'),x=c.getContext('2d'),W=c.width,H=c.height,P=log.filter(e=>e.lat!=null);
+  const st=getComputedStyle(document.documentElement),col=['#d62839','#ff6a13','#e0a800','#4da3ff','#8e44ad','#555'];
+  x.fillStyle=st.getPropertyValue('--bg');x.fillRect(0,0,W,H);
+  $('mapn').innerHTML=(P.length?P.length+' chocs localisés, plus le point est gros plus le choc est fort. ':'Les chocs avec position GPS apparaissent ici. ')+'Fond © OpenStreetMap';
+  if(!P.length)return;
+  const pr=(la,lo,z)=>{const n=2**z,r=la*Math.PI/180;return[(lo+180)/360*n,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n]};
+  const la=P.map(e=>e.lat),lo=P.map(e=>e.lon),a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);
+  let z=17;for(;z>3;z--){const a=pr(a1,o0,z),b=pr(a0,o1,z);if((b[0]-a[0])*256<W-100&&(b[1]-a[1])*256<H-100)break}
+  const m=pr((a0+a1)/2,(o0+o1)/2,z),xy=(tx,ty)=>[W/2+(tx-m[0])*256,H/2+(ty-m[1])*256];
+  const dots=()=>P.forEach(e=>{const t=pr(e.lat,e.lon,z),q=xy(t[0],t[1]);x.globalAlpha=.85;x.fillStyle=col[e.type];x.strokeStyle='#fff';x.lineWidth=2;
+    x.beginPath();x.arc(q[0],q[1],Math.min(5+e.g*1.5,16),0,7);x.fill();x.stroke();x.globalAlpha=1});
+  dots();
+  for(let ty=Math.floor(m[1]-H/512);ty<=Math.floor(m[1]+H/512);ty++)for(let tx=Math.floor(m[0]-W/512);tx<=Math.floor(m[0]+W/512);tx++){
+    const im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{const q=xy(tx,ty);x.drawImage(im,q[0],q[1],256,256);dots()};
+    im.src='https://tile.openstreetmap.org/'+z+'/'+tx+'/'+ty+'.png';
+  }
+}
+function drawWeek(){
+  const d=[];for(let i=6;i>=0;i--){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-i);d.push(a.getTime())}
+  const n=d.map(t=>log.filter(e=>e.t*1000>=t&&e.t*1000<t+864e5).length),m=Math.max(1,...n);
+  $('wk').innerHTML=d.map((t,i)=>'<div style="flex:1;text-align:center;font-size:12px;color:var(--mu)"><div style="height:'+n[i]/m*80+'px;min-height:3px;background:var(--or);border-radius:4px;margin-bottom:4px"></div><b style="color:var(--ink)">'+n[i]+'</b><br>'+new Date(t).toLocaleDateString('fr-FR',{weekday:'short'}).slice(0,3)+'</div>').join('');
+}
+
+// ---- guide, test sirène, sauvegarde ----
+if(ld('guide',false))$('guide').hidden=true;
+$('bguide').onclick=()=>{$('guide').hidden=true;sv('guide',true)};
+$('bsir').onclick=()=>{
+  try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}
+  siren(true);say('Test de la voix du téléphone.');setTimeout(()=>siren(false),2500);
+};
+$('bexp').onclick=()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,log,rides,sos,au})],{type:'application/json'}));
+  a.download='sentinelle-sauvegarde.json';a.click();
+};
+$('bimp').onclick=()=>$('fimp').click();
+$('fimp').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(d.log)sv('ev',d.log);if(d.rides)sv('rides',d.rides);if(d.sos)sv('sos',{...sos,...d.sos});if(d.au)sv('auto',{...au,...d.au});
+    toast('Sauvegarde importée');setTimeout(()=>location.reload(),800);
+  }catch(err){toast('Fichier invalide')}
+};
+
+// ---- protocole de test ----
+let tests=ld('tests',[]),tp=null;
+const dl=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m||'text/csv'}));a.download=n;a.click()};
+document.querySelectorAll('#tb button').forEach(b=>b.onclick=()=>{
+  if(!rx&&!demo)return toast("Connecte d'abord le boîtier");
+  if(tp)clearTimeout(tp.h);const e=+b.dataset.x;
+  tp={exp:e,h:setTimeout(()=>tend(-1),12000)};toast('Fais le choc maintenant : '+TY[e]);drawTests();
+});
+function tend(d){
+  const e=tp.exp;clearTimeout(tp.h);tp=null;tests.unshift({e,d,t:Date.now()});tests=tests.slice(0,300);sv('tests',tests);
+  toast((d==e?'✅ Bien reconnu : ':d<0?'❌ Rien détecté : ':'❌ Confondu avec ')+(d<0?TY[e]:d==e?TY[e]:TY[d]));drawTests();
+}
+function drawTests(){
+  const cls=d=>d<0?-1:d<=2?d:-2,C=[0,1,2,-2,-1],lab=['Chute','Nid','Bosse','Autre','Rien'];
+  let h='<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><tr><th>Attendu \\ Détecté</th>'+lab.map(l=>'<th>'+l+'</th>').join('')+'<th>Réussite</th></tr>';
+  [0,1,2].forEach(e=>{const r=tests.filter(t=>t.e==e),ok=r.filter(t=>t.d==e).length;
+    h+='<tr><td>'+IC[e]+' '+TY[e]+'</td>'+C.map(c=>'<td>'+r.filter(t=>cls(t.d)==c).length+'</td>').join('')+'<td><b>'+(r.length?Math.round(ok/r.length*100)+' %':'-')+'</b> ('+r.length+')</td></tr>'});
+  $('tt').innerHTML=h+'</table>'+(tp?'<div class="sub" style="margin-top:8px"><b>Essai en cours : fais le choc ('+TY[tp.exp]+')</b></div>':'');
+}
+$('btclr').onclick=()=>{if(confirm('Effacer les essais ?')){tests=[];sv('tests',tests);drawTests()}};
+$('btcsv').onclick=()=>dl('essais.csv',['date,attendu,detecte'].concat(tests.map(t=>['"'+fd(t.t/1000)+'"',TY[t.e],t.d<0?'rien':TY[t.d]].join(','))).join('\n'));
+
+// ---- enregistrements bruts ----
+let recs=ld('recs',[]),rbuf=null;
+$('brec').onclick=()=>rx?send('R?'):toast('Boîtier non connecté');
+function recDone(){
+  if(!rbuf||!rbuf.d.length)return;recs.unshift({t:Date.now(),type:rbuf.type,d:rbuf.d});recs=recs.slice(0,12);sv('recs',recs);rbuf=null;toast('Enregistrement reçu');drawRecs();
+}
+function drawRecs(){
+  const c=$('rc'),x=c.getContext('2d'),W=c.width,H=c.height,st=getComputedStyle(document.documentElement),col=['#d62839','#ff6a13','#e0a800','#4da3ff','#8e44ad','#555'];
+  x.clearRect(0,0,W,H);const mx=Math.max(4,...recs.map(r=>Math.max(...r.d)));
+  x.strokeStyle=st.getPropertyValue('--ln');x.lineWidth=1;x.beginPath();x.moveTo(W*.4,0);x.lineTo(W*.4,H);x.stroke();
+  recs.forEach(r=>{x.strokeStyle=col[r.type];x.lineWidth=2.5;x.globalAlpha=.85;x.beginPath();r.d.forEach((g,i)=>{const px=i/249*W,py=H-g/mx*H;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+  x.globalAlpha=1;
+  $('rl').innerHTML=recs.length?recs.map(r=>IC[r.type]+' '+TY[r.type]+' · pic '+Math.max(...r.d).toFixed(1)+' g · '+fd(r.t/1000)).join('<br>'):'Aucun enregistrement.';
+}
+$('brclr').onclick=()=>{if(confirm('Effacer les enregistrements ?')){recs=[];sv('recs',recs);drawRecs()}};
+$('brcsv').onclick=()=>dl('enregistrements.csv',['essai,type,ms,g'].concat(recs.flatMap((r,i)=>r.d.map((g,j)=>[i+1,TY[r.type],(j-100)*10,g].join(',')))).join('\n'));
+
+// ---- seuil conseillé ----
+let seuilRec=3;
+function seuilConseil(){
+  const g=log.filter(e=>e.type>=1&&e.type<=3).map(e=>e.g).sort((a,b)=>a-b);
+  if(g.length<10){$('sc').textContent='Roule encore un peu : '+g.length+'/10 chocs de route enregistrés.';$('bsc').hidden=true;return}
+  const p=g[Math.min(g.length-1,Math.floor(g.length*.95))];seuilRec=Math.min(8,Math.max(2.5,Math.round(p*13)/10));
+  $('sc').innerHTML='Sur '+g.length+' chocs de route, 95 % font moins de '+p.toFixed(1)+' g. Seuil conseillé : <b>'+seuilRec+' g</b> (marge de 30 %).';$('bsc').hidden=false;
+}
+$('bsc').onclick=()=>{cfg.s=seuilRec;showCfg();send('S:'+seuilRec);toast('Seuil réglé à '+seuilRec+' g')};
+
+// ---- signalement des nids de poule ----
+const pots=()=>[...new Set(log.filter(e=>e.type==1&&e.lat!=null).map(e=>e.lat.toFixed(4)+','+e.lon.toFixed(4)))];
+$('bmai').onclick=async()=>{
+  const P=pots().slice(0,25);if(!P.length)return toast('Aucun nid de poule localisé');
+  const t='Bonjour, voici des nids de poule repérés par un capteur de vélo (positions arrondies, sans donnée personnelle) :\n'+P.map(u=>'https://maps.google.com/?q='+u).join('\n');
+  try{if(navigator.share)await navigator.share({title:'Nids de poule',text:t});else location.href='mailto:?subject='+encodeURIComponent('Signalement de nids de poule')+'&body='+encodeURIComponent(t)}catch(e){}
+};
+$('bgeo').onclick=()=>{
+  const P=pots();if(!P.length)return toast('Aucun nid de poule localisé');
+  dl('nids-de-poule.geojson',JSON.stringify({type:'FeatureCollection',features:P.map(u=>{const a=u.split(',');return{type:'Feature',properties:{type:'nid_de_poule'},geometry:{type:'Point',coordinates:[+a[1],+a[0]]}}})}),'application/geo+json');
+};
+
+// ---- installation ----
+let ip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+$('binst').onclick=()=>{if(ip){ip.prompt();ip=null}else toast("Menu ⋮ de Chrome, puis « Ajouter à l'écran d'accueil »")};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---- assistant vocal ----
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let recog=null,ringing=false,alog=[];
+if(!SR)$('mic').hidden=true;
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’-]/g,' ');
+const todayN=ty=>{const d=new Date();d.setHours(0,0,0,0);return log.filter(e=>e.t*1000>=d&&(ty==null||e.type==ty)).length};
+const ON=t=>!/desactive|coupe|arrete|enleve|eteins|stop/.test(t);
+// Pour ajouter une question : ajoute une ligne [mots-clés, réponse] dans cette liste
+const INTENTS=[
+ [/(demarre|lance|commence).*trajet/,()=>{if(ride)return'Un trajet est déjà en cours.';$('bride').click();return'Trajet démarré. Bonne route !'}],
+ [/trajet.*(fini|termine)|(termine|arrete|fini|fin|stop).*trajet/,()=>{if(!ride)return'Aucun trajet en cours.';const k=(ride.d/1000).toFixed(1);$('bride').click();return'Trajet terminé, '+k+' kilomètres.'}],
+ [/antivol/,t=>{const on=ON(t);$('thf').checked=on;$('thf').onchange({target:$('thf')});return on?'Antivol activé. Éloigne-toi du vélo.':'Antivol désactivé.'}],
+ [/detection/,t=>{const on=ON(t);cfg.a=on?1:0;showCfg();send('A:'+cfg.a);return on?'Détection de chute activée.':'Détection de chute désactivée.'}],
+ [/seuil/,t=>{const m=t.match(/(\d+(?:[.,]\d+)?)/);if(!m)return'Le seuil est de '+cfg.s.toFixed(1)+' grammes.';
+   const v=Math.min(10,Math.max(1.5,parseFloat(m[1].replace(',','.'))));cfg.s=v;showCfg();send('S:'+v);return'Seuil réglé à '+v+' g.'}],
+ [/combien.*(chute|nid|bosse|choc)|nombre.*(chute|nid|bosse|choc)/,t=>{
+   const ty=/nid/.test(t)?1:/bosse|ralentisseur/.test(t)?2:/chute/.test(t)?0:null,tot=log.filter(e=>ty==null||e.type==ty).length;
+   return todayN(ty)+' aujourd hui, '+tot+' au total.'}],
+ [/derni(er|ere).*(choc|chute|evenement|nid)/,()=>log[0]?'Le dernier choc est : '+TY[log[0].type]+', à '+log[0].g.toFixed(1)+' g.':'Aucun choc enregistré.'],
+ [/bilan|semaine|distance|kilometre|parcouru/,()=>'Cette semaine : '+$('k2').textContent+' kilomètres, '+$('k3').textContent+' trajets au total.'],
+ [/test.*(message|alerte|ntfy)/,()=>{$('bmsg').click();return'Message test envoyé.'}],
+ [/pret|check|verif/,()=>{const l=[...$('ck').querySelectorAll('.ck')].filter(d=>d.textContent.includes('⚠')).map(d=>d.textContent.replace('⚠️','').trim());return l.length?'Il manque : '+l.join(', ')+'.':'Tout est prêt, bonne route !'}],
+ [/etat|statut|connecte|boitier|marche/,()=>(rx||demo)?'Le boîtier est connecté. Détection '+(cfg.a?'active':'désactivée')+', seuil '+cfg.s.toFixed(1)+' g.':'Le boîtier n est pas connecté.'],
+ [/aide|que sais|que peux|commande/,()=>'Tu peux dire : arrête le bip, je vais bien, démarre le trajet, active l antivol, règle le seuil à 4, combien de nids de poule aujourd hui, dernier choc, bilan de la semaine, état du boîtier, ou fais un check-up.'],
+ [/bonjour|salut|coucou/,()=>'Salut ! Prêt à rouler ?'],
+ [/stop|arret|coupe|tais|silence|bip|alarme|sirene|vais bien|ca va|annule|c est bon|c est rien/,()=>{
+   const r=ringing||!$('ban').hidden;send('STOP');$('ban').hidden=true;allClear();siren(false);return r?'Alarme arrêtée. Content que tu ailles bien.':'Aucune alarme en cours.'}],
+];
+function ask(raw){
+  const t=norm(raw).replace(/virgule/g,'.');let a='Je n ai pas compris. Dis aide pour connaître les commandes.';
+  for(const[re,fn]of INTENTS)if(re.test(t)){a=fn(t);break}
+  alog.unshift('<div><b>Toi :</b> '+raw.replace(/</g,'&lt;')+'</div><div style="margin-bottom:6px"><b>Assistant :</b> '+a+'</div>');alog=alog.slice(0,4);$('al').innerHTML=alog.join('');
+  toast(a);say(a);
+}
+function listen(loop){
+  if(!SR)return;try{recog&&recog.abort()}catch(e){}try{earR&&(earR.onend=null,earR.abort())}catch(e){}earR=null;
+  recog=new SR();recog.lang='fr-FR';recog.maxAlternatives=3;$('mic').classList.add('on');
+  recog.onresult=e=>{const r=e.results[0];let t=r[0].transcript;for(let i=0;i<r.length;i++)if(/stop|arret|bien|bip/.test(norm(r[i].transcript))){t=r[i].transcript;break}ask(t)};
+  recog.onerror=()=>{};
+  recog.onend=()=>{$('mic').classList.remove('on');if(loop&&!$('ban').hidden)setTimeout(()=>listen(true),400);else setTimeout(earStart,500)};
+  try{recog.start()}catch(e){}
+}
+$('mic').onclick=()=>listen(false);
+$('bask').onclick=()=>{const v=$('qin').value.trim();if(v){ask(v);$('qin').value=''}};
+$('qin').onkeydown=e=>{if(e.key=='Enter')$('bask').click()};
+
+// ---- apprentissage ----
+let lrn={on:true,fp:0,adj:0,ok:0,...ld('lrn',{})},ringType=0,lastFallG=0,fbG=0,fbT=null,warned={};
+const LV=[[0,'Novice'],[40,'Éclaireur'],[150,'Routier'],[400,'Expert'],[1000,'Maître de la route']];
+function drawLearn(){
+  const km=rides.reduce((a,r)=>a+r.d,0)/1000,pts=Math.round(km*10+log.length+tests.length*2+lrn.fp*5+lrn.ok*3);
+  let i=0;LV.forEach((l,j)=>{if(pts>=l[0])i=j});const nx=LV[i+1];
+  $('lvl').textContent='Niveau '+(i+1)+' · '+LV[i][1];$('lpt').textContent=pts+' pts';
+  $('lbar').style.width=(nx?(pts-LV[i][0])/(nx[0]-LV[i][0])*100:100)+'%';
+  $('lst').innerHTML=km.toFixed(1)+' km roulés · '+log.length+' chocs analysés · '+pots().length+' nids de poule connus<br>'+lrn.adj+' réglages automatiques · '+lrn.fp+' fausses alertes corrigées · seuil '+cfg.s.toFixed(1)+' g'+(nx?'<br>Prochain niveau : '+nx[1]+' à '+nx[0]+' pts':'');
+  $('lon').checked=lrn.on;
+}
+$('lon').onchange=e=>{lrn.on=e.target.checked;sv('lrn',lrn)};
+function learnRide(){   // après chaque trajet : le seuil se rapproche de ce que la route demande
+  if(lrn.on&&(rx||demo)){
+    const g=log.filter(e=>e.type>=1&&e.type<=3).map(e=>e.g).sort((a,b)=>a-b);
+    if(g.length>=10){
+      const target=Math.min(8,Math.max(2.5,g[Math.min(g.length-1,Math.floor(g.length*.95))]*1.3)),ns=Math.round((cfg.s+.3*(target-cfg.s))*10)/10;
+      if(Math.abs(ns-cfg.s)>=.1){cfg.s=ns;showCfg();send('S:'+ns);lrn.adj++;sv('lrn',lrn);toast('Sentinelle a affiné le seuil : '+ns+' g');say('J ai affiné mon réglage grâce à ton trajet.')}
+    }
+  }
+  drawLearn();
+}
+function fbShow(){fbG=lastFallG;$('fb').hidden=false;clearTimeout(fbT);fbT=setTimeout(()=>$('fb').hidden=true,15000)}
+$('fv').onclick=()=>{$('fb').hidden=true;lrn.ok++;sv('lrn',lrn);drawLearn();toast('Noté : vraie chute')};
+$('ff').onclick=()=>{
+  $('fb').hidden=true;lrn.fp++;
+  if(lrn.on){const ns=Math.min(6,Math.max(cfg.s,Math.round((fbG+.3)*10)/10));if(ns>cfg.s){cfg.s=ns;showCfg();send('S:'+ns);toast('J ai appris : seuil relevé à '+ns+' g')}}
+  sv('lrn',lrn);drawLearn();
+};
+function warnPots(v){   // plus tu roules, plus tu connais de nids de poule : l'appli te prévient
+  if(!lrn.on||!pos||!(v>2))return;const now=Date.now();
+  for(const u of pots()){const a=u.split(',');
+    if(dist(pos,{lat:+a[0],lon:+a[1]})<30&&(!warned[u]||now-warned[u]>120000)){warned[u]=now;navigator.vibrate?.(200);toast('🕳️ Nid de poule connu ici');say('Attention, nid de poule.');break}}
+}
+
+// ---- écoute permanente ----
+let ear=ld('ear',true),earR=null,awaitT=0,speaking=false,mute=0;
+const WAKE=/sentinelle|sentinel|centinelle|santinelle/,STOPRE=/stop|arret|coupe|tais|silence|bip|alarme|sirene|vais bien|ca va|annule|c est bon|c est rien/;
+function earStart(){
+  if(!SR||!ear||earR||$('mic').classList.contains('on'))return;
+  earR=new SR();earR.lang='fr-FR';earR.continuous=true;earR.interimResults=false;
+  earR.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(!e.results[i].isFinal||speaking||Date.now()<mute)continue;
+      const raw=e.results[i][0].transcript,t=norm(raw),m=t.match(WAKE);
+      if(m){const rest=t.slice(m.index+m[0].length).trim();if(rest.length>2)ask(rest);else{awaitT=Date.now()+8000;say('Oui ?');toast('🎤 Je t écoute')}}
+      else if(ringing||!$('ban').hidden){if(STOPRE.test(t))ask(raw)}
+      else if(Date.now()<awaitT){awaitT=0;ask(raw)}
+    }
+  };
+  earR.onerror=e=>{if(e.error=='not-allowed'||e.error=='service-not-allowed'){ear=false;sv('ear',false);$('earsw').checked=false;toast('Micro refusé')}};
+  earR.onend=()=>{earR=null;if(ear)setTimeout(earStart,300)};
+  try{earR.start()}catch(e){earR=null}
+}
+$('earsw').checked=ear;
+$('earsw').onchange=e=>{ear=e.target.checked;sv('ear',ear);if(ear)earStart();else try{earR&&(earR.onend=null,earR.abort());earR=null}catch(x){}};
+document.addEventListener('click',()=>earStart(),{once:true});
+
+setSt('off');showCfg();drawLog();drawFalls();drawRides();checkup();drawTests();drawRecs();
 </script></body></html>
